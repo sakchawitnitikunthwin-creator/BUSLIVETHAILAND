@@ -60,3 +60,20 @@ and `scrollbar-gutter: stable`.
 Tokens are reserved: `--map-vehicle` (blue) and `--map-stop` (dark outline on white) so
 vehicle and stop markers stay distinct. The same marker styles are already used in the
 stop list and live-vehicle panel.
+
+## Visual layer v2 — transit signage
+
+- **Font:** IBM Plex Sans Thai, self-hosted through `@fontsource/ibm-plex-sans-thai` (no third-party font requests).
+- **Motif:** route lines, stop dots and route-number plates. `RouteArt` is a decorative, unlabeled diagram (`aria-hidden`); it must never carry real-looking labels, numbers or positions.
+- **New tokens:** `--color-primary-tint`, `--color-secondary-soft`, `--color-navy` (+ `on-navy` variants), `--text-display`, `--weight-heavy`, `--radius-xl`.
+- **New building blocks:** `.hero`, `.section` / `.section-head` / `.eyebrow`, `.feature`, `.steps`, `.cta-band`, `.route-card` + `.od`, `.route-hero`, `.timeline`, `.auth` split layout, `.stat` with `.icon-chip`, navy `.site-footer`.
+- Still flat colour only: no gradients, no blur, one light shadow. `scripts/check-design-rules.mjs` enforces this.
+
+## Motion
+
+All motion lives in the "motion layer" at the end of `globals.css` and in `components/ui/motion.tsx`.
+
+- Only `opacity`, `transform`, `offset-distance` and stroke offsets animate, so motion never shifts layout.
+- The resting state of every element is fully visible. `Reveal` hides an element only after its script has run and only if it is below the fold; `CountUp` always ends on the exact value and exposes the real value to screen readers.
+- `prefers-reduced-motion: reduce` disables every animation and transition globally.
+- Inventory: hero entrance, line drawing and a vehicle travelling the decorative diagram, pulsing "live" indicators (ONLINE badge and vehicle marker only), scroll reveal with stagger, list/grid arrival, button press, arrow nudge, icon-chip lift, nav underline.

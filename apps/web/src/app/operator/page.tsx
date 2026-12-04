@@ -3,6 +3,13 @@
 import { useState } from "react";
 import { DemoBadge, OperatorStatusBadge } from "@/components/domain/badges";
 import { DashboardShell } from "@/components/layout/dashboard-shell";
+import {
+  BuildingIcon,
+  ClockIcon,
+  GridIcon,
+  ShieldCheckIcon,
+  UserIcon,
+} from "@/components/ui/icons";
 import { Card, CardHeader, SearchField, StatCard, Table } from "@/components/ui/primitives";
 import { DashboardSkeleton } from "@/components/ui/skeletons";
 import { AsyncView, EmptyState } from "@/components/ui/states";
@@ -11,8 +18,8 @@ import { t } from "@/lib/i18n";
 import { useAsync } from "@/lib/use-async";
 
 const nav = [
-  { href: "/operator/", label: t.nav.overview },
-  { href: "/account/", label: t.nav.account },
+  { href: "/operator/", label: t.nav.overview, icon: <GridIcon /> },
+  { href: "/account/", label: t.nav.account, icon: <UserIcon /> },
 ];
 
 export default function OperatorPage() {
@@ -37,11 +44,23 @@ function OperatorOverview({ accessToken }: { accessToken: string }) {
         const count = (status: string) =>
           me.memberships.filter((m) => m.operator.status === status).length;
         return (
-          <div className="stack-lg">
+          <div className="stack-lg appear">
             <div className="grid grid--3">
-              <StatCard label={t.operator.statOperators} value={me.memberships.length} />
-              <StatCard label={t.operator.statApproved} value={count("APPROVED")} />
-              <StatCard label={t.operator.statPending} value={count("PENDING")} />
+              <StatCard
+                label={t.operator.statOperators}
+                value={me.memberships.length}
+                icon={<BuildingIcon />}
+              />
+              <StatCard
+                label={t.operator.statApproved}
+                value={count("APPROVED")}
+                icon={<ShieldCheckIcon />}
+              />
+              <StatCard
+                label={t.operator.statPending}
+                value={count("PENDING")}
+                icon={<ClockIcon />}
+              />
             </div>
             <Card flush>
               <CardHeader
