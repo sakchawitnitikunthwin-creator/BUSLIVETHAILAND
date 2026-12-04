@@ -1,0 +1,119 @@
+# BUS LIVE THAILAND
+
+Nationwide, multi-tenant platform for tracking public-transport vehicles in Thailand.
+Project brief: [`BUS-LIVE-THAILAND-CLAUDE-HANDOFF.md`](./BUS-LIVE-THAILAND-CLAUDE-HANDOFF.md).
+
+> **Status: Phase 1 (foundation).** There is no real operator, route or GPS data in this
+> repository. Seed data is fictional and flagged `is_demo`. Route 80 is a pilot candidate
+> only and is not seeded.
+
+## Stack
+
+| Layer      | Choice                                                                              |
+| ---------- | ----------------------------------------------------------------------------------- |
+| Language   | TypeScript everywhere (pnpm workspace)                                              |
+| Web        | Next.js (App Router, **static export**) + React, served as Cloudflare static assets |
+| API        | Cloudflare Workers + Hono, `/api/v1`                                                |
+| Data       | Supabase PostgreSQL, Supabase Auth, SQL migrations as the single schema source      |
+| Authz      | PostgreSQL Row Level Security + tenant membership tables                            |
+| Validation | Zod (env, requests, and every response leaving the API)                             |
+
+Decisions worth knowing:
+
+- **Static export instead of a Next.js server on Workers.** Simpler and cheaper on the
+  free tier; all data comes from the Workers API. Consequence: no per-id static pages, so
+  route detail is `/route/?id=<uuid>`.
+- **SQL migrations, no ORM** — one schema definition, and RLS lives next to the tables.
+- **No PostGIS yet.** Coordinates are `double precision` with range checks; route geometry
+  is optional GeoJSON. PostGIS can be enabled deliberately when ETA work needs it.
+- **Stops are operator-owned** in the MVP (strict isolation); a shared registry can come later.
+- **The Worker holds no service-role key in Phase 1.** It forwards the caller's JWT (or the
+  anon key), so RLS is the enforcement point.
+
+## Layout
+
+```
+apps/api          Cloudflare Worker (Hono)
+apps/web          Next.js static web app + design system
+packages/shared   Zod schemas, domain enums, env validation (used by api and web)
+supabase/         migrations, demo seed, config, RLS test-suite (supabase/tests)
+docs/             SECURITY.md, DESIGN-SYSTEM.md
+```
+
+## Getting started
+
+Requirements: Node 22+, pnpm 10, PostgreSQL 16 (for the database tests) or Docker
+(for the Supabase CLI).
+
+```bash
+pnpm install
+cp apps/api/.dev.vars.example apps/api/.dev.vars     # fill in Supabase URL + anon key
+cp apps/web/.env.example apps/web/.env.local
+
+# Database: either a local Supabase stack …
+npx supabase start && npx supabase db reset          # applies migrations + demo seed
+# … or a hosted project
+npx supabase link --project-ref <ref> && npx supabase db push
+
+pnpm --filter @blt/api dev     # http://127.0.0.1:8787
+pnpm --filter @blt/web dev     # http://localhost:3000
+```
+
+## Checks
+
+| Command          | What it does                                                          |
+| ---------------- | --------------------------------------------------------------------- |
+| `pnpm lint`      | ESLint (typescript-eslint, react-hooks)                               |
+| `pnpm typecheck` | `tsc --noEmit` in every package                                       |
+| `pnpm test`      | Unit tests, API tests, design-rule check, and the migration/RLS suite |
+| `pnpm test:db`   | Only the database suite                                               |
+| `pnpm build`     | Worker bundle (`wrangler deploy --dry-run`) and Next.js static export |
+| `pnpm check`     | All of the above                                                      |
+
+The database suite rebuilds a throw-away database (`blt_test`) on a **local** PostgreSQL:
+a small shim for Supabase's `auth` schema and roles, then every migration, then the seed
+twice (idempotency). It refuses to run against a non-local host. Configure with
+`TEST_PG_ADMIN_URL` (default `postgres://postgres:postgres@127.0.0.1:5432/postgres`).
+
+## API (Phase 1)
+
+| Endpoint                                                      | Auth   | Notes                                         |
+| ------------------------------------------------------------- | ------ | --------------------------------------------- |
+| `GET /api/v1/health`                                          | –      |                                               |
+| `GET /api/v1/routes?q=&province=&operator_id=&limit=&offset=` | –      | Published routes of approved operators        |
+| `GET /api/v1/routes/:routeId`                                 | –      | Route + directions                            |
+| `GET /api/v1/routes/:routeId/directions`                      | –      |                                               |
+| `GET /api/v1/directions/:directionId/stops`                   | –      | Ordered stops                                 |
+| `GET /api/v1/routes/:routeId/vehicles/live`                   | –      | Latest authorised positions + freshness label |
+| `GET /api/v1/me`                                              | Bearer | Profile, memberships, platform-admin flag     |
+
+GPS freshness: `ONLINE` ≤ 60 s, `STALE` ≤ 5 min, otherwise `OFFLINE`. No ETA is computed
+yet; the UI says "ยังประเมินเวลาถึงไม่ได้".
+
+## Deployment (free tier)
+
+1. **Supabase**: create a project, `supabase db push`. Do not run `seed.sql` in production
+   unless you want the demo route visible.
+2. **API**: `cd apps/api && npx wrangler deploy`, then set `SUPABASE_URL`,
+   `SUPABASE_ANON_KEY`, `ALLOWED_ORIGINS`, `ENVIRONMENT=production` as Worker variables.
+3. **Web**: build with the three `NEXT_PUBLIC_*` variables set, then
+   `cd apps/web && npx wrangler deploy` (uploads `out/` as static assets).
+
+Free-tier caveats — verify the providers' current documentation before relying on any of
+this; nothing here is "free forever":
+
+- Supabase free projects are paused after a period of inactivity and have limits on
+  database size, egress, auth users and realtime connections; backups are limited.
+- Cloudflare Workers free plan has daily request and per-request CPU limits.
+- Rate limiting is not implemented yet (planned with GPS ingestion in Phase 4).
+- Public OpenStreetMap tile servers are not a free unlimited tile host; a tile provider
+  must be chosen before the map ships (Phase 5).
+
+## Not implemented yet
+
+Operator registration and admin review UI/API (Phase 2), route/fleet management (Phase 3),
+GPS ingestion and the driver PWA (Phase 4), the Leaflet live map, realtime updates and ETA
+(Phase 5), rate limiting, monitoring and retention jobs (Phase 6). The database schema and
+RLS for those entities already exist and are tested.
+
+See [`docs/SECURITY.md`](./docs/SECURITY.md) and [`docs/DESIGN-SYSTEM.md`](./docs/DESIGN-SYSTEM.md).

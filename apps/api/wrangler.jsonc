@@ -1,0 +1,12 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "bus-live-thailand-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-01",
+  "observability": { "enabled": true },
+  // Non-secret configuration. Real values are set per environment in the Cloudflare
+  // dashboard or with `wrangler deploy --var`; local values go in .dev.vars (git-ignored).
+  "vars": {
+    "ENVIRONMENT": "development",
+  },
+}

@@ -1,0 +1,6 @@
+# Copy to apps/api/.dev.vars (git-ignored) for `pnpm --filter @blt/api dev`.
+ENVIRONMENT=development
+SUPABASE_URL=http://127.0.0.1:54321
+# The public anon / publishable key of your Supabase project. NOT the service_role key.
+SUPABASE_ANON_KEY=replace-with-your-supabase-anon-key
+ALLOWED_ORIGINS=http://localhost:3000

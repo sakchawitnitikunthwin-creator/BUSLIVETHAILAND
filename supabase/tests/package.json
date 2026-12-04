@@ -1,0 +1,17 @@
+{
+  "name": "@blt/db-tests",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/pg": "^8.11.0",
+    "pg": "^8.23.1",
+    "typescript": "~6.0.0",
+    "vitest": "^5.1.2"
+  }
+}
