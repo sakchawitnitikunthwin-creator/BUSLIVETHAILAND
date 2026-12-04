@@ -1,0 +1,8 @@
+packages:
+  - "apps/*"
+  - "packages/*"
+  - "supabase/tests"
+onlyBuiltDependencies:
+  - esbuild
+  - sharp
+  - workerd
