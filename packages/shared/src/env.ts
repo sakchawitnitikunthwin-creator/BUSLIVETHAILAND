@@ -23,7 +23,8 @@ export type ApiEnv = z.infer<typeof ApiEnvSchema>;
 
 /** Variables inlined into the browser bundle. Must never contain a secret. */
 export const WebEnvSchema = z.object({
-  NEXT_PUBLIC_API_BASE_URL: httpUrl,
+  /** Empty string = same origin as the web app (single-Worker deployment). */
+  NEXT_PUBLIC_API_BASE_URL: z.union([z.literal(""), httpUrl]).default(""),
   NEXT_PUBLIC_SUPABASE_URL: httpUrl,
   NEXT_PUBLIC_SUPABASE_ANON_KEY: z.string().min(20),
 });

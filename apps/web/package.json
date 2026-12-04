@@ -6,8 +6,6 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "preview": "wrangler dev",
-    "deploy": "next build && wrangler deploy",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "node scripts/check-design-rules.mjs"
   },
@@ -23,7 +21,6 @@
     "@types/node": "^22.0.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
-    "typescript": "~6.0.0",
-    "wrangler": "^4.171.0"
+    "typescript": "~6.0.0"
   }
 }

@@ -35,7 +35,8 @@ async function request<S extends z.ZodType>(
   const env = getWebEnv();
   if (!env.ok) throw new ApiError("config", `missing configuration: ${env.missing.join(", ")}`);
 
-  const url = new URL(`${env.env.NEXT_PUBLIC_API_BASE_URL}/api/v1${path}`);
+  const base = env.env.NEXT_PUBLIC_API_BASE_URL || window.location.origin;
+  const url = new URL(`${base}/api/v1${path}`);
   for (const [key, value] of Object.entries(options.query ?? {})) {
     if (value !== undefined && value !== "") url.searchParams.set(key, String(value));
   }

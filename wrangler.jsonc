@@ -1,0 +1,27 @@
+{
+  // Production deployment: ONE Cloudflare Worker serves both the static web app and the API
+  // on the same origin, so there is nothing to configure in the dashboard:
+  //   /api/*      -> Hono API (apps/api)
+  //   everything else -> static files exported by Next.js (apps/web/out)
+  // `npx wrangler deploy` runs the build command below first.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "bus-live-thailand",
+  "main": "apps/api/src/index.ts",
+  "compatibility_date": "2026-11-01",
+  "observability": { "enabled": true },
+  "build": { "command": "pnpm --filter @blt/web build" },
+  "assets": {
+    "directory": "./apps/web/out",
+    "not_found_handling": "404-page",
+    "html_handling": "force-trailing-slash",
+    "run_worker_first": ["/api/*"],
+  },
+  // Public values only. The publishable key is designed to be shipped to browsers; Row Level
+  // Security protects the data. Never put a secret / service_role key in this file.
+  "vars": {
+    "ENVIRONMENT": "production",
+    "SUPABASE_URL": "https://trstuskntzchgevueiyt.supabase.co",
+    "SUPABASE_ANON_KEY": "sb_publishable_FKocnPWRLsWaHS0UKswU3w__MLQePaK",
+    "ALLOWED_ORIGINS": "http://localhost:3000",
+  },
+}

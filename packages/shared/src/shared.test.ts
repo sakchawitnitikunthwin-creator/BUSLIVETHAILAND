@@ -62,7 +62,12 @@ describe("env validation", () => {
       expect(message).not.toContain(secret);
     }
   });
-  it("requires all web variables", () => {
+  it("requires the Supabase web variables; API base URL defaults to same origin", () => {
     expect(WebEnvSchema.safeParse({}).success).toBe(false);
+    const env = WebEnvSchema.parse({
+      NEXT_PUBLIC_SUPABASE_URL: "https://x.supabase.co",
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: "k".repeat(30),
+    });
+    expect(env.NEXT_PUBLIC_API_BASE_URL).toBe("");
   });
 });

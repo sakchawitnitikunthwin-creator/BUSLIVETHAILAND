@@ -92,12 +92,20 @@ yet; the UI says "ยังประเมินเวลาถึงไม่�
 
 ## Deployment (free tier)
 
-1. **Supabase**: create a project, `supabase db push`. Do not run `seed.sql` in production
-   unless you want the demo route visible.
-2. **API**: `cd apps/api && npx wrangler deploy`, then set `SUPABASE_URL`,
-   `SUPABASE_ANON_KEY`, `ALLOWED_ORIGINS`, `ENVIRONMENT=production` as Worker variables.
-3. **Web**: build with the three `NEXT_PUBLIC_*` variables set, then
-   `cd apps/web && npx wrangler deploy` (uploads `out/` as static assets).
+One Cloudflare Worker (`wrangler.jsonc` at the repo root) serves the static web app and
+the API on the same origin: `/api/*` goes to Hono, everything else is a static file.
+
+1. **Supabase**: apply the migrations (`supabase db push`, or paste
+   `supabase/manual/phase1-setup.sql` into the SQL Editor once).
+2. **Cloudflare**: connect this repository in _Workers & Pages_ (Workers Builds) with the
+   default deploy command `npx wrangler deploy`, or run `pnpm deploy` locally. The deploy
+   runs the web build itself; nothing has to be configured in the dashboard.
+
+The Supabase URL and publishable key live in `wrangler.jsonc` and
+`apps/web/.env.production`. They are public by design (they ship in the browser bundle);
+RLS protects the data. To point at another project, change them in those two files.
+`pnpm preview` runs the same Worker locally. For separate web/API origins, set
+`NEXT_PUBLIC_API_BASE_URL` and `ALLOWED_ORIGINS`.
 
 Free-tier caveats — verify the providers' current documentation before relying on any of
 this; nothing here is "free forever":
