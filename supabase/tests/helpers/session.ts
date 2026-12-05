@@ -28,6 +28,8 @@ export interface Session {
   ): Promise<pg.QueryResult<R>>;
   /** Runs a statement that MUST fail; returns its SQLSTATE. The transaction stays usable. */
   expectError(sql: string, params?: unknown[]): Promise<string>;
+  /** Like expectError, but returns the error message (for 'BLT:<key>' business errors). */
+  expectMessage(sql: string, params?: unknown[]): Promise<string>;
 }
 
 /**
@@ -43,23 +45,25 @@ export async function withSession<T>(fn: (s: Session) => Promise<T>): Promise<T>
     ]);
     if (role) await client.query(`set local role ${role}`);
   };
+  const expectFailure = async (sql: string, params?: unknown[]) => {
+    await client.query("savepoint expect_error");
+    try {
+      await client.query(sql, params);
+    } catch (error) {
+      await client.query("rollback to savepoint expect_error");
+      return error as { code?: string; message?: string };
+    }
+    await client.query("rollback to savepoint expect_error");
+    throw new Error(`expected statement to fail but it succeeded: ${sql}`);
+  };
   const session: Session = {
     asUser: (userId) => setIdentity("authenticated", { sub: userId, role: "authenticated" }),
     asAnon: () => setIdentity("anon", { role: "anon" }),
     asServiceRole: () => setIdentity("service_role", { role: "service_role" }),
     asSuperuser: () => setIdentity(null, {}),
     query: (sql, params) => client.query(sql, params),
-    async expectError(sql, params) {
-      await client.query("savepoint expect_error");
-      try {
-        await client.query(sql, params);
-      } catch (error) {
-        await client.query("rollback to savepoint expect_error");
-        return (error as { code?: string }).code ?? "unknown";
-      }
-      await client.query("rollback to savepoint expect_error");
-      throw new Error(`expected statement to fail but it succeeded: ${sql}`);
-    },
+    expectError: (sql, params) => expectFailure(sql, params).then((e) => e.code ?? "unknown"),
+    expectMessage: (sql, params) => expectFailure(sql, params).then((e) => e.message ?? ""),
   };
   try {
     await client.query("begin");

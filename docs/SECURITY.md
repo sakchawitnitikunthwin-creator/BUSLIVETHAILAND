@@ -36,12 +36,32 @@ applications), `DISPATCHER` (vehicles, trips), `VIEWER` (read-only).
 There is deliberately no API for this. After the user has signed up, run in the Supabase
 SQL editor (as project owner):
 
-```sql
-insert into public.platform_admins (user_id, note)
-select id, 'initial platform admin' from auth.users where email = 'you@example.com';
-```
+`supabase/manual/grant-platform-admin.sql` (edit the e-mail locally; never commit a real one).
 
 The grant is written to `audit_logs` by trigger.
+
+## Onboarding workflows (Phase 2)
+
+Multi-table workflows are `SECURITY DEFINER` functions in `public`, called with the
+caller's own JWT. Each one authorises the caller itself from `auth.uid()` and the trusted
+membership tables; `anon` has no execute right.
+
+| Function                   | Caller                            | Guarantees                                                                                   |
+| -------------------------- | --------------------------------- | -------------------------------------------------------------------------------------------- |
+| `register_operator`        | any signed-in user                | Always `PENDING`; caller becomes the only `OWNER`; max 3 unapproved applications per account |
+| `resubmit_operator`        | OWNER                             | Only `REJECTED` → `PENDING`                                                                  |
+| `decide_operator`          | platform admin                    | Fixed transition table; note required to reject/suspend; audited with the acting admin       |
+| `invite_operator_member`   | OWNER of an **approved** operator | Never grants `OWNER`; the e-mail is looked up server-side and never returned                 |
+| `respond_to_invitation`    | the invitee only                  | Membership becomes active only by the invitee's own action                                   |
+| `list_operator_members`    | members of that operator          | Names for the team; masked e-mail for OWNER/ADMIN only                                       |
+| `decide_route_application` | platform admin                    | Only `SUBMITTED`; approval creates a `DRAFT` route, never stops or coordinates               |
+
+Guards added for direct (RLS) writes: tenants cannot insert an already-active member,
+activate an invitation on someone's behalf, grant `OWNER`, change `review_note`, or leave an
+operator without an active owner.
+
+Known trade-off: inviting by e-mail tells the inviter whether an account exists. This is
+limited to owners of approved (vetted) operators and is not available to pending ones.
 
 ## Secrets
 

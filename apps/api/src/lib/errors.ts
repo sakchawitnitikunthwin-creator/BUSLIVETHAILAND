@@ -5,6 +5,7 @@ const statusByCode = {
   UNAUTHENTICATED: 401,
   FORBIDDEN: 403,
   NOT_FOUND: 404,
+  CONFLICT: 409,
   RATE_LIMITED: 429,
   UPSTREAM_ERROR: 502,
   INTERNAL: 500,
@@ -15,13 +16,17 @@ export class HttpError extends Error {
   constructor(
     readonly code: ApiErrorCode,
     message: string,
+    /** Stable key for business-rule failures; safe to show to the client. */
+    readonly key?: string,
   ) {
     super(message);
     this.name = "HttpError";
     this.status = statusByCode[code];
   }
   toBody(): ApiErrorBody {
-    return { error: { code: this.code, message: this.message } };
+    return {
+      error: { code: this.code, message: this.message, ...(this.key ? { key: this.key } : {}) },
+    };
   }
 }
 

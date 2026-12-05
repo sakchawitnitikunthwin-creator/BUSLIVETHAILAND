@@ -5,6 +5,8 @@ import type {
   ComponentProps,
   HTMLAttributes,
   InputHTMLAttributes,
+  SelectHTMLAttributes,
+  TextareaHTMLAttributes,
   ReactNode,
   TableHTMLAttributes,
 } from "react";
@@ -79,6 +81,77 @@ export function TextField({ label, hint, error, className, ...props }: TextField
       {error && (
         <span className="field__error" id={`${id}-error`} role="alert">
           {error}
+        </span>
+      )}
+    </div>
+  );
+}
+
+interface TextAreaFieldProps extends TextareaHTMLAttributes<HTMLTextAreaElement> {
+  label: string;
+  hint?: string;
+  error?: string | null;
+}
+export function TextAreaField({ label, hint, error, className, ...props }: TextAreaFieldProps) {
+  const id = useId();
+  const describedBy = [hint && `${id}-hint`, error && `${id}-error`].filter(Boolean).join(" ");
+  return (
+    <div className="field">
+      <label className="field__label" htmlFor={id}>
+        {label}
+      </label>
+      <textarea
+        id={id}
+        className={cx("input input--area", className)}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={describedBy || undefined}
+        {...props}
+      />
+      {hint && !error && (
+        <span className="field__hint" id={`${id}-hint`}>
+          {hint}
+        </span>
+      )}
+      {error && (
+        <span className="field__error" id={`${id}-error`} role="alert">
+          {error}
+        </span>
+      )}
+    </div>
+  );
+}
+
+interface SelectFieldProps extends SelectHTMLAttributes<HTMLSelectElement> {
+  label: string;
+  hint?: string;
+  /** Hide the label visually (it stays available to screen readers). */
+  compact?: boolean;
+}
+export function SelectField({
+  label,
+  hint,
+  compact,
+  className,
+  children,
+  ...props
+}: SelectFieldProps) {
+  const id = useId();
+  return (
+    <div className="field">
+      <label className={compact ? "sr-only" : "field__label"} htmlFor={id}>
+        {label}
+      </label>
+      <select
+        id={id}
+        className={cx("input input--select", className)}
+        aria-describedby={hint ? `${id}-hint` : undefined}
+        {...props}
+      >
+        {children}
+      </select>
+      {hint && (
+        <span className="field__hint" id={`${id}-hint`}>
+          {hint}
         </span>
       )}
     </div>

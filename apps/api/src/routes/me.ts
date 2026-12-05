@@ -1,8 +1,14 @@
-import { MeResponse } from "@blt/shared";
+import {
+  InvitationResponseRequest,
+  MeResponse,
+  OkResponse,
+  UpdateProfileRequest,
+  Uuid,
+} from "@blt/shared";
 import { Hono } from "hono";
 import type { AppEnv } from "../lib/context";
 import { requireUser } from "../lib/middleware";
-import { assertDb, parseOutput } from "../lib/validate";
+import { assertDb, parseInput, parseOutput, readJson } from "../lib/validate";
 
 export const meRoutes = new Hono<AppEnv>();
 
@@ -35,4 +41,26 @@ meRoutes.get("/me", requireUser, async (c) => {
       memberships: memberships.data ?? [],
     }),
   );
+});
+
+meRoutes.patch("/me", requireUser, async (c) => {
+  const input = parseInput(UpdateProfileRequest, await readJson(c.req), "profile");
+  const { error } = await c
+    .get("userDb")
+    .from("profiles")
+    .update({ display_name: input.display_name })
+    .eq("id", c.get("userId"));
+  assertDb(error);
+  return c.json(parseOutput(OkResponse, { ok: true }));
+});
+
+/** Accept or decline an invitation addressed to the caller. Consent is theirs alone. */
+meRoutes.post("/me/invitations/:operatorId/respond", requireUser, async (c) => {
+  const operatorId = parseInput(Uuid, c.req.param("operatorId"), "operator id");
+  const input = parseInput(InvitationResponseRequest, await readJson(c.req), "response");
+  const { error } = await c
+    .get("userDb")
+    .rpc("respond_to_invitation", { p_operator_id: operatorId, p_accept: input.accept });
+  assertDb(error);
+  return c.json(parseOutput(OkResponse, { ok: true }));
 });

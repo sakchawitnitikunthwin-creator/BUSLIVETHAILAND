@@ -39,3 +39,18 @@ export const requireUser = createMiddleware<AppEnv>(async (c, next) => {
   c.header("Cache-Control", "private, no-store");
   await next();
 });
+
+/**
+ * Early, friendly 403 for the admin area. This is not the security boundary: every admin
+ * query still runs with the caller's JWT, so RLS and the SQL functions decide.
+ */
+export const requirePlatformAdmin = createMiddleware<AppEnv>(async (c, next) => {
+  const { data, error } = await c
+    .get("userDb")
+    .from("platform_admins")
+    .select("user_id")
+    .eq("user_id", c.get("userId"))
+    .maybeSingle();
+  if (error || !data) throw new HttpError("FORBIDDEN", "platform admin only", "forbidden");
+  await next();
+});

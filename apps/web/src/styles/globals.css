@@ -1855,3 +1855,129 @@ a.card--link:hover .route-card__go svg {
 .detail-body--state {
   min-height: calc(100dvh - var(--header-height));
 }
+
+/* ================================================================== portal forms (Phase 2) */
+.input--area {
+  min-height: 6rem;
+  padding: var(--space-2) var(--space-3);
+  line-height: 1.6;
+  resize: vertical;
+}
+.input--select {
+  appearance: auto;
+  padding-right: var(--space-2);
+}
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.form__grid {
+  display: grid;
+  gap: var(--space-4);
+}
+@media (min-width: 40rem) {
+  .form__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .form__grid > .span-2 {
+    grid-column: span 2;
+  }
+}
+.form__section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-border);
+}
+.form__section > h3 {
+  font-size: var(--text-base);
+}
+.form__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+.checkbox {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--control-height);
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+}
+.checkbox input {
+  width: 1.125rem;
+  height: 1.125rem;
+  accent-color: var(--color-primary);
+}
+.card__body {
+  padding: var(--space-5);
+}
+.dl {
+  display: grid;
+  gap: var(--space-3);
+}
+.dl > div {
+  display: grid;
+  gap: var(--space-1);
+}
+.dl dt {
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+.dl dd {
+  overflow-wrap: anywhere;
+}
+@media (min-width: 40rem) {
+  .dl > div {
+    grid-template-columns: 12rem minmax(0, 1fr);
+    gap: var(--space-3);
+  }
+}
+.table__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  justify-content: flex-end;
+}
+.btn--sm {
+  min-height: 2.25rem;
+  padding: 0 var(--space-3);
+  font-size: var(--text-sm);
+}
+.code-text {
+  font-family: ui-monospace, monospace;
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
+/* Wide tables scroll inside their card instead of stretching the page on small screens. */
+.stack > *,
+.stack-lg > *,
+.shell__main,
+.shell__content {
+  min-width: 0;
+}
+.card--flush {
+  overflow: hidden;
+}
+.table th,
+.table td {
+  white-space: nowrap;
+}
+.table tbody th {
+  white-space: normal;
+  min-width: 11rem;
+}
+.card__header > .row {
+  min-width: 0;
+}
+/* Visually hidden labels inside a scrolling table must stay inside its scroll box. */
+.table-wrap,
+.tabs,
+.modal__body {
+  position: relative;
+}
