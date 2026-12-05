@@ -8,6 +8,10 @@
   "name": "bus-live-thailand",
   "main": "apps/api/src/index.ts",
   "compatibility_date": "2026-11-01",
+  // Serve on the free <name>.<account>.workers.dev address (explicit, so a deploy never
+  // turns it off). A custom domain can be added later in the dashboard.
+  "workers_dev": true,
+  "preview_urls": true,
   "observability": { "enabled": true },
   "build": { "command": "pnpm --filter @blt/web build" },
   "assets": {

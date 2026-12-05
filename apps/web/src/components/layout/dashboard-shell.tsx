@@ -14,6 +14,7 @@ import { Brand } from "./site-header";
 export interface ShellNavItem {
   href: string;
   label: string;
+  icon?: ReactNode;
 }
 
 /**
@@ -72,6 +73,7 @@ export function DashboardShell({
               href={item.href}
               aria-current={pathname.startsWith(item.href) ? "page" : undefined}
             >
+              {item.icon}
               {item.label}
             </Link>
           ))}

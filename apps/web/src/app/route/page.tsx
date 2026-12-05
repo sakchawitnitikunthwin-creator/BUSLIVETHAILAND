@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: "รายละเอียดเส
 // string (/route/?id=…) and the detail is rendered on the client.
 export default function RoutePage() {
   return (
-    <SiteLayout>
+    <SiteLayout bleed>
       <Suspense
         fallback={
           <SkeletonRegion>

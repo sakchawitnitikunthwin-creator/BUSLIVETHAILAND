@@ -60,9 +60,16 @@ export function CardSkeleton({ lines = 3 }: { lines?: number }) {
 
 export function StatCardSkeleton() {
   return (
-    <div className="card">
-      <Skeleton variant="text" width="55%" style={{ fontSize: "var(--text-sm)" }} />
-      <Skeleton width="4rem" height="2.25rem" />
+    <div className="card stat">
+      <div style={{ flex: 1 }}>
+        <Skeleton variant="text" width="7rem" style={{ fontSize: "var(--text-sm)" }} />
+        <Skeleton width="3rem" height="2.25rem" />
+      </div>
+      <Skeleton
+        width="2.75rem"
+        height="2.75rem"
+        style={{ flex: "none", borderRadius: "var(--radius-md)" }}
+      />
     </div>
   );
 }
@@ -104,7 +111,7 @@ export function ListSkeleton({
   marker?: "circle" | "square";
 }) {
   return (
-    <ul className="list" aria-hidden="true">
+    <ul className={`list${marker === "circle" ? " timeline" : ""}`} aria-hidden="true">
       {range(rows).map((i) => (
         <li key={i}>
           {marker === "circle" ? (
@@ -127,7 +134,7 @@ export function ProfileSkeleton() {
       <div className="row" style={{ gap: "var(--space-4)", flexWrap: "nowrap" }}>
         <Skeleton variant="circle" width="3rem" height="3rem" style={{ flex: "none" }} />
         <div style={{ flex: 1 }}>
-          <Skeleton variant="text" width="40%" />
+          <Skeleton variant="text" width="40%" style={{ fontSize: "var(--text-lg)" }} />
           <Skeleton variant="text" width="60%" style={{ fontSize: "var(--text-sm)" }} />
         </div>
       </div>
@@ -148,24 +155,29 @@ export function ChartSkeleton() {
   );
 }
 
-/** Stands in for RouteCard (search results) — same card padding and line structure. */
+/** Stands in for RouteCard — same head row, origin/destination block and footer. */
 export function RouteSkeleton() {
   return (
-    <div className="card">
-      <div className="row" style={{ flexWrap: "nowrap", gap: "var(--space-3)" }}>
+    <div className="card route-card">
+      <div className="route-card__head">
         <Skeleton
           width="3rem"
           height="2.25rem"
           style={{ flex: "none", borderRadius: "var(--radius-md)" }}
         />
-        <div style={{ flex: 1, minWidth: 0 }}>
+        <div className="route-card__title">
           <Skeleton variant="text" width="70%" />
           <Skeleton variant="text" width="50%" style={{ fontSize: "var(--text-sm)" }} />
         </div>
+        <Skeleton variant="circle" width="2.25rem" height="2.25rem" style={{ flex: "none" }} />
       </div>
-      <div className="row" style={{ marginTop: "var(--space-3)" }}>
+      <div className="od">
+        <Skeleton variant="text" width="65%" style={{ fontSize: "var(--text-sm)" }} />
+        <Skeleton variant="text" width="55%" style={{ fontSize: "var(--text-sm)" }} />
+      </div>
+      <div className="route-card__foot">
         <Skeleton width="4.5rem" height="1.5rem" style={{ borderRadius: "var(--radius-full)" }} />
-        <Skeleton width="6rem" height="1.5rem" style={{ borderRadius: "var(--radius-full)" }} />
+        <Skeleton width="5rem" height="1.5rem" style={{ borderRadius: "var(--radius-full)" }} />
       </div>
     </div>
   );

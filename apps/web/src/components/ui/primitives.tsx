@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CountUp } from "./motion";
 import type {
   ButtonHTMLAttributes,
   ComponentProps,
@@ -13,7 +14,7 @@ import { SearchIcon } from "./icons";
 const cx = (...parts: (string | false | null | undefined)[]) => parts.filter(Boolean).join(" ");
 
 // ------------------------------------------------------------------ Button
-type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
+type ButtonVariant = "primary" | "secondary" | "ghost" | "danger" | "inverse";
 interface ButtonStyleProps {
   variant?: ButtonVariant;
   block?: boolean;
@@ -117,11 +118,24 @@ export function CardHeader({ title, actions }: { title: ReactNode; actions?: Rea
     </div>
   );
 }
-export function StatCard({ label, value }: { label: string; value: ReactNode }) {
+export function StatCard({
+  label,
+  value,
+  icon,
+}: {
+  label: string;
+  value: ReactNode;
+  icon?: ReactNode;
+}) {
   return (
-    <Card as="div">
-      <p className="stat__label">{label}</p>
-      <p className="stat__value">{value}</p>
+    <Card as="div" className="stat">
+      <div>
+        <p className="stat__label">{label}</p>
+        <p className="stat__value">
+          {typeof value === "number" ? <CountUp value={value} /> : value}
+        </p>
+      </div>
+      {icon && <span className="icon-chip">{icon}</span>}
     </Card>
   );
 }

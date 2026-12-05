@@ -71,12 +71,20 @@ function AccountContent({
   return (
     <AsyncView state={state} onRetry={retry} skeleton={<AccountSkeleton />}>
       {(me) => (
-        <div className="stack">
+        <div className="stack appear">
           <Card as="div">
             <div className="row-between">
-              <div>
-                <h2>{me.user.display_name ?? t.account.noName}</h2>
-                <p className="muted text-sm">{email}</p>
+              <div
+                className="row"
+                style={{ gap: "var(--space-4)", flexWrap: "nowrap", minWidth: 0 }}
+              >
+                <span className="avatar" aria-hidden="true">
+                  {(me.user.display_name ?? email).trim().charAt(0).toUpperCase() || "?"}
+                </span>
+                <div style={{ minWidth: 0 }}>
+                  <h2>{me.user.display_name ?? t.account.noName}</h2>
+                  <p className="muted text-sm">{email}</p>
+                </div>
               </div>
               <div className="row">
                 {me.is_platform_admin && <Badge tone="primary">{t.account.platformAdmin}</Badge>}

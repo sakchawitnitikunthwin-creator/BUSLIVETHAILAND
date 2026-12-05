@@ -1,14 +1,15 @@
 "use client";
 
 import { Uuid, type PublicDirection, type RouteDetailResponse } from "@blt/shared";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { DemoBadge, FreshnessBadge } from "@/components/domain/badges";
 import { routeEndpoints } from "@/components/domain/route-card";
-import { BusIcon } from "@/components/ui/icons";
+import { ArrowRightIcon, BusIcon } from "@/components/ui/icons";
 import { Badge, ButtonLink, Card, CardHeader } from "@/components/ui/primitives";
 import { ListSkeleton, Skeleton, VehicleSkeleton } from "@/components/ui/skeletons";
-import { AsyncView, EmptyState, RefreshStatus } from "@/components/ui/states";
+import { AsyncView, EmptyState, ErrorState, RefreshStatus } from "@/components/ui/states";
 import { api, ApiError } from "@/lib/api";
 import { formatTime, t } from "@/lib/i18n";
 import { useAsync } from "@/lib/use-async";
@@ -16,32 +17,41 @@ import { useAsync } from "@/lib/use-async";
 const LIVE_REFRESH_MS = 15_000;
 
 const NotFoundCard = () => (
-  <div className="card">
-    <EmptyState
-      title={t.route.notFoundTitle}
-      body={t.route.notFoundBody}
-      action={<ButtonLink href="/">{t.route.backToSearch}</ButtonLink>}
-    />
+  <div className="container detail-body detail-body--state">
+    <div className="card">
+      <EmptyState
+        title={t.route.notFoundTitle}
+        body={t.route.notFoundBody}
+        action={<ButtonLink href="/">{t.route.backToSearch}</ButtonLink>}
+      />
+    </div>
   </div>
 );
 
 function HeaderSkeleton() {
   return (
-    <div className="card">
-      <div className="row" style={{ flexWrap: "nowrap", gap: "var(--space-3)" }}>
+    <div className="route-hero">
+      <div className="container route-hero__inner">
         <Skeleton
-          width="3rem"
-          height="2.25rem"
-          style={{ flex: "none", borderRadius: "var(--radius-md)" }}
+          variant="text"
+          width="9rem"
+          style={{ fontSize: "var(--text-sm)", minHeight: "2rem" }}
         />
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <Skeleton variant="text" width="60%" style={{ fontSize: "var(--text-2xl)" }} />
-          <Skeleton variant="text" width="45%" />
+        <div className="route-hero__main">
+          <Skeleton
+            width="4.5rem"
+            height="3.25rem"
+            style={{ flex: "none", borderRadius: "var(--radius-md)" }}
+          />
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <Skeleton variant="text" width="60%" style={{ fontSize: "var(--text-2xl)" }} />
+            <Skeleton variant="text" width="45%" />
+          </div>
         </div>
-      </div>
-      <div className="row" style={{ marginTop: "var(--space-3)" }}>
-        <Skeleton width="4.5rem" height="1.5rem" style={{ borderRadius: "var(--radius-full)" }} />
-        <Skeleton width="9rem" height="1.5rem" style={{ borderRadius: "var(--radius-full)" }} />
+        <div className="row">
+          <Skeleton width="4.5rem" height="1.5rem" style={{ borderRadius: "var(--radius-full)" }} />
+          <Skeleton width="9rem" height="1.5rem" style={{ borderRadius: "var(--radius-full)" }} />
+        </div>
       </div>
     </div>
   );
@@ -67,18 +77,20 @@ const LiveCardSkeleton = () => (
 
 export function RouteDetailSkeleton() {
   return (
-    <div className="stack">
+    <>
       <HeaderSkeleton />
-      <Skeleton
-        width="8rem"
-        height="var(--control-height)"
-        style={{ borderRadius: "var(--radius-full)" }}
-      />
-      <div className="grid grid--detail">
-        <StopsCardSkeleton />
-        <LiveCardSkeleton />
+      <div className="container detail-body detail-body--state">
+        <Skeleton
+          width="8rem"
+          height="var(--control-height)"
+          style={{ borderRadius: "var(--radius-full)" }}
+        />
+        <div className="grid grid--detail">
+          <StopsCardSkeleton />
+          <LiveCardSkeleton />
+        </div>
       </div>
-    </div>
+    </>
   );
 }
 
@@ -94,7 +106,15 @@ export function RouteDetail() {
       onRetry={retry}
       skeleton={<RouteDetailSkeleton />}
       renderError={(error) =>
-        error instanceof ApiError && error.kind === "not_found" ? <NotFoundCard /> : undefined
+        error instanceof ApiError && error.kind === "not_found" ? (
+          <NotFoundCard />
+        ) : (
+          <div className="container detail-body detail-body--state">
+            <div className="card">
+              <ErrorState error={error} onRetry={retry} />
+            </div>
+          </div>
+        )
       }
     >
       {(data) => <RouteContent key={data.route.id} data={data} />}
@@ -108,55 +128,61 @@ function RouteContent({ data }: { data: RouteDetailResponse }) {
   const direction = directions.find((d) => d.id === directionId) ?? null;
 
   return (
-    <div className="stack">
-      <Card as="div">
-        <div className="row" style={{ flexWrap: "nowrap", gap: "var(--space-3)" }}>
-          <span className="route-code">{route.code}</span>
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <h1>{route.name}</h1>
-            {routeEndpoints(route) && <p className="muted">{routeEndpoints(route)}</p>}
+    <>
+      <div className="route-hero">
+        <div className="container route-hero__inner">
+          <Link className="back-link" href="/">
+            <ArrowRightIcon />
+            {t.route.backToSearch}
+          </Link>
+          <div className="route-hero__main">
+            <span className="route-code route-code--lg">{route.code}</span>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <h1>{route.name}</h1>
+              {routeEndpoints(route) && <p className="muted">{routeEndpoints(route)}</p>}
+            </div>
+          </div>
+          <div className="row">
+            <Badge tone="primary">{t.mode[route.transport_mode]}</Badge>
+            <Badge>
+              {t.route.operator}: {route.operator.display_name}
+            </Badge>
+            {route.is_demo && <DemoBadge />}
           </div>
         </div>
-        <div className="row" style={{ marginTop: "var(--space-3)" }}>
-          <Badge tone="primary">{t.mode[route.transport_mode]}</Badge>
-          <Badge>
-            {t.route.operator}: {route.operator.display_name}
-          </Badge>
-          {route.is_demo && <DemoBadge />}
-        </div>
-        {route.is_demo && (
-          <p className="notice notice--warning" style={{ marginTop: "var(--space-4)" }}>
-            {t.demoExplain}
-          </p>
-        )}
-      </Card>
-
-      {directions.length === 0 ? (
-        <div className="card">
-          <EmptyState title={t.route.directionsEmptyTitle} />
-        </div>
-      ) : (
-        <div className="tabs" role="tablist" aria-label={t.route.directions}>
-          {directions.map((d) => (
-            <button
-              key={d.id}
-              role="tab"
-              type="button"
-              className="tab"
-              aria-selected={d.id === directionId}
-              onClick={() => setDirectionId(d.id)}
-            >
-              {d.name}
-            </button>
-          ))}
-        </div>
-      )}
-
-      <div className="grid grid--detail">
-        {direction && <StopsCard direction={direction} />}
-        <LiveVehiclesCard routeId={route.id} directionId={directionId} />
       </div>
-    </div>
+
+      <div className="container detail-body appear">
+        {route.is_demo && <p className="notice notice--warning">{t.demoExplain}</p>}
+        {directions.length === 0 ? (
+          <div className="card">
+            <EmptyState title={t.route.directionsEmptyTitle} />
+          </div>
+        ) : (
+          <div className="tabs" role="tablist" aria-label={t.route.directions}>
+            {directions.map((d) => (
+              <button
+                key={d.id}
+                role="tab"
+                type="button"
+                className="tab"
+                aria-selected={d.id === directionId}
+                onClick={() => setDirectionId(d.id)}
+              >
+                {d.name}
+              </button>
+            ))}
+          </div>
+        )}
+
+        <div className="grid grid--detail">
+          {direction && <StopsCard direction={direction} />}
+          <div className="sticky-panel">
+            <LiveVehiclesCard routeId={route.id} directionId={directionId} />
+          </div>
+        </div>
+      </div>
+    </>
   );
 }
 
@@ -167,7 +193,16 @@ function StopsCard({ direction }: { direction: PublicDirection }) {
   );
   return (
     <Card flush>
-      <CardHeader title={t.route.stops} />
+      <CardHeader
+        title={t.route.stops}
+        actions={
+          state.status === "success" && state.data.stops.length > 0 ? (
+            <span className="card__count">
+              {state.data.stops.length} {t.route.stopCount}
+            </span>
+          ) : undefined
+        }
+      />
       <AsyncView
         state={state}
         onRetry={retry}
@@ -176,7 +211,7 @@ function StopsCard({ direction }: { direction: PublicDirection }) {
         empty={<EmptyState title={t.route.stopsEmptyTitle} body={t.route.stopsEmptyBody} />}
       >
         {(data) => (
-          <ol className="list">
+          <ol className="list timeline">
             {data.stops.map(({ sequence, stop }) => (
               <li key={`${sequence}-${stop.id}`}>
                 <span className="stop-marker" aria-hidden="true">
@@ -185,7 +220,7 @@ function StopsCard({ direction }: { direction: PublicDirection }) {
                 <div className="list__body">
                   <span className="sr-only">{`${sequence}. `}</span>
                   {stop.name}
-                  {stop.name_en && <span className="muted text-sm"> · {stop.name_en}</span>}
+                  {stop.name_en && <small>{stop.name_en}</small>}
                 </div>
                 {stop.is_demo && <DemoBadge />}
               </li>
