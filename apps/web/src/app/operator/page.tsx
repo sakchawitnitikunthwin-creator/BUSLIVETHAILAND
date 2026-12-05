@@ -2,29 +2,26 @@
 
 import { useState } from "react";
 import { DemoBadge, OperatorStatusBadge } from "@/components/domain/badges";
+import { operatorNav } from "@/components/domain/portal";
 import { DashboardShell } from "@/components/layout/dashboard-shell";
+import { BuildingIcon, ClockIcon, ShieldCheckIcon } from "@/components/ui/icons";
 import {
-  BuildingIcon,
-  ClockIcon,
-  GridIcon,
-  ShieldCheckIcon,
-  UserIcon,
-} from "@/components/ui/icons";
-import { Card, CardHeader, SearchField, StatCard, Table } from "@/components/ui/primitives";
+  ButtonLink,
+  Card,
+  CardHeader,
+  SearchField,
+  StatCard,
+  Table,
+} from "@/components/ui/primitives";
 import { DashboardSkeleton } from "@/components/ui/skeletons";
 import { AsyncView, EmptyState } from "@/components/ui/states";
 import { api } from "@/lib/api";
 import { t } from "@/lib/i18n";
 import { useAsync } from "@/lib/use-async";
 
-const nav = [
-  { href: "/operator/", label: t.nav.overview, icon: <GridIcon /> },
-  { href: "/account/", label: t.nav.account, icon: <UserIcon /> },
-];
-
 export default function OperatorPage() {
   return (
-    <DashboardShell title={t.operator.title} nav={nav}>
+    <DashboardShell title={t.operator.title} nav={operatorNav()}>
       {(accessToken) => <OperatorOverview accessToken={accessToken} />}
     </DashboardShell>
   );
@@ -66,16 +63,23 @@ function OperatorOverview({ accessToken }: { accessToken: string }) {
               <CardHeader
                 title={t.operator.tableTitle}
                 actions={
-                  <SearchField
-                    label={t.operator.filterLabel}
-                    placeholder={t.operator.filterPlaceholder}
-                    value={filter}
-                    onChange={(event) => setFilter(event.target.value)}
-                  />
+                  <div className="row">
+                    <SearchField
+                      label={t.operator.filterLabel}
+                      placeholder={t.operator.filterPlaceholder}
+                      value={filter}
+                      onChange={(event) => setFilter(event.target.value)}
+                    />
+                    <ButtonLink href="/operator/register/">{t.operator.register}</ButtonLink>
+                  </div>
                 }
               />
               {me.memberships.length === 0 ? (
-                <EmptyState title={t.operator.emptyTitle} body={t.operator.emptyBody} />
+                <EmptyState
+                  title={t.operator.emptyTitle}
+                  body={t.operator.emptyBody}
+                  action={<ButtonLink href="/operator/register/">{t.operator.register}</ButtonLink>}
+                />
               ) : rows.length === 0 ? (
                 <EmptyState title={t.operator.noMatch} />
               ) : (
@@ -85,6 +89,9 @@ function OperatorOverview({ accessToken }: { accessToken: string }) {
                       <th scope="col">{t.operator.colName}</th>
                       <th scope="col">{t.operator.colRole}</th>
                       <th scope="col">{t.operator.colStatus}</th>
+                      <th scope="col">
+                        <span className="sr-only">{t.members.colActions}</span>
+                      </th>
                     </tr>
                   </thead>
                   <tbody>
@@ -99,6 +106,23 @@ function OperatorOverview({ accessToken }: { accessToken: string }) {
                         <td>{t.role[m.role]}</td>
                         <td>
                           <OperatorStatusBadge status={m.operator.status} />
+                        </td>
+                        <td>
+                          <div className="table__actions">
+                            {m.status === "ACTIVE" ? (
+                              <ButtonLink
+                                href={`/operator/org/?id=${m.operator_id}`}
+                                variant="secondary"
+                                className="btn--sm"
+                              >
+                                {t.operator.manage}
+                              </ButtonLink>
+                            ) : (
+                              <ButtonLink href="/account/" variant="secondary" className="btn--sm">
+                                {t.memberStatus[m.status]}
+                              </ButtonLink>
+                            )}
+                          </div>
                         </td>
                       </tr>
                     ))}

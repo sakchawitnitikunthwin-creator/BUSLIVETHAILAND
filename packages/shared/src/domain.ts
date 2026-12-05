@@ -10,6 +10,15 @@ export type MemberRole = z.infer<typeof MemberRole>;
 export const MemberStatus = z.enum(["INVITED", "ACTIVE", "SUSPENDED", "REMOVED"]);
 export type MemberStatus = z.infer<typeof MemberStatus>;
 
+export const RouteApplicationStatus = z.enum([
+  "DRAFT",
+  "SUBMITTED",
+  "NEEDS_CHANGES",
+  "APPROVED",
+  "REJECTED",
+]);
+export type RouteApplicationStatus = z.infer<typeof RouteApplicationStatus>;
+
 export const RouteStatus = z.enum(["DRAFT", "PUBLISHED", "SUSPENDED", "ARCHIVED"]);
 export type RouteStatus = z.infer<typeof RouteStatus>;
 

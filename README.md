@@ -75,7 +75,7 @@ a small shim for Supabase's `auth` schema and roles, then every migration, then 
 twice (idempotency). It refuses to run against a non-local host. Configure with
 `TEST_PG_ADMIN_URL` (default `postgres://postgres:postgres@127.0.0.1:5432/postgres`).
 
-## API (Phase 1)
+## API
 
 | Endpoint                                                      | Auth   | Notes                                         |
 | ------------------------------------------------------------- | ------ | --------------------------------------------- |
@@ -86,6 +86,41 @@ twice (idempotency). It refuses to run against a non-local host. Configure with
 | `GET /api/v1/directions/:directionId/stops`                   | –      | Ordered stops                                 |
 | `GET /api/v1/routes/:routeId/vehicles/live`                   | –      | Latest authorised positions + freshness label |
 | `GET /api/v1/me`                                              | Bearer | Profile, memberships, platform-admin flag     |
+
+### Operator onboarding and approvals (Phase 2)
+
+All of these need a Supabase access token (`Authorization: Bearer …`). `:operatorId` only
+selects a tenant — access is decided by RLS and by SQL workflow functions that check the
+caller's real membership.
+
+| Endpoint                                                         | Who                    | Notes                                        |
+| ---------------------------------------------------------------- | ---------------------- | -------------------------------------------- |
+| `PATCH /api/v1/me`                                               | any user               | Display name                                 |
+| `POST /api/v1/me/invitations/:operatorId/respond`                | invitee                | Accept / decline                             |
+| `POST /api/v1/operator/applications`                             | any user               | Register an operator (starts `PENDING`)      |
+| `GET / PATCH /api/v1/operators/:operatorId`                      | members / OWNER, ADMIN | Profile and private verification details     |
+| `POST /api/v1/operators/:operatorId/resubmit`                    | OWNER                  | `REJECTED` → `PENDING`                       |
+| `GET / POST /api/v1/operators/:operatorId/members`               | members / OWNER        | Directory (masked e-mail) / invite by e-mail |
+| `PATCH / DELETE /api/v1/operators/:operatorId/members/:memberId` | OWNER                  | Role, suspend, remove                        |
+| `GET /api/v1/operators/:operatorId/routes`                       | members                | Routes in any status                         |
+| `GET / POST /api/v1/operators/:operatorId/route-applications`    | members / OWNER, ADMIN |                                              |
+| `PATCH / DELETE …/route-applications/:id`, `POST …/:id/submit`   | OWNER, ADMIN           | Only `DRAFT` / `NEEDS_CHANGES`               |
+| `GET /api/v1/admin/operators?status=`                            | platform admin         | With private details                         |
+| `POST /api/v1/admin/operators/:operatorId/decision`              | platform admin         | `APPROVE` / `REJECT` / `SUSPEND`             |
+| `GET /api/v1/admin/route-applications?status=`                   | platform admin         | Drafts are never listed                      |
+| `POST /api/v1/admin/route-applications/:id/decision`             | platform admin         | `APPROVE` / `REJECT` / `REQUEST_CHANGES`     |
+| `GET /api/v1/admin/audit-logs`                                   | platform admin         | Latest 100 entries                           |
+
+Approving a route application creates the route as `DRAFT` with its directions. It does
+**not** create stops: a proposal carries stop names only and coordinates are never
+invented. Publishing happens after verified stop data exists (Phase 3).
+
+Business-rule failures return `409` (or `400`/`403`/`404`) with a stable `error.key`
+such as `route_code_taken`; the web app translates the key.
+
+To apply Phase 2 to an existing Supabase project, run `supabase/manual/phase2-setup.sql`
+once in the SQL Editor, then grant the first platform admin with
+`supabase/manual/grant-platform-admin.sql`.
 
 GPS freshness: `ONLINE` ≤ 60 s, `STALE` ≤ 5 min, otherwise `OFFLINE`. No ETA is computed
 yet; the UI says "ยังประเมินเวลาถึงไม่ได้".
@@ -119,7 +154,8 @@ this; nothing here is "free forever":
 
 ## Not implemented yet
 
-Operator registration and admin review UI/API (Phase 2), route/fleet management (Phase 3),
+Route/fleet management and verified stop data (Phase 3), ownership transfer and e-mail
+notifications for invitations/decisions,
 GPS ingestion and the driver PWA (Phase 4), the Leaflet live map, realtime updates and ETA
 (Phase 5), rate limiting, monitoring and retention jobs (Phase 6). The database schema and
 RLS for those entities already exist and are tested.

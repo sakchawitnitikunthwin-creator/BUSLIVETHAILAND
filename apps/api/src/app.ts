@@ -5,7 +5,9 @@ import { secureHeaders } from "hono/secure-headers";
 import type { AppDeps, AppEnv } from "./lib/context";
 import { HttpError } from "./lib/errors";
 import { withContext } from "./lib/middleware";
+import { adminRoutes } from "./routes/admin";
 import { meRoutes } from "./routes/me";
+import { operatorRoutes } from "./routes/operator";
 import { publicRoutes } from "./routes/public";
 
 export function createApp(deps: AppDeps = {}): Hono<AppEnv> {
@@ -35,6 +37,8 @@ export function createApp(deps: AppDeps = {}): Hono<AppEnv> {
   });
   v1.route("/", publicRoutes);
   v1.route("/", meRoutes);
+  v1.route("/", operatorRoutes);
+  v1.route("/", adminRoutes);
   app.route("/api/v1", v1);
 
   app.notFound((c) =>

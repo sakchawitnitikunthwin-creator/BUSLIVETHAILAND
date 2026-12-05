@@ -11,6 +11,9 @@ import { DashboardSkeleton, SkeletonRegion } from "@/components/ui/skeletons";
 import { EmptyState, ErrorState } from "@/components/ui/states";
 import { Brand } from "./site-header";
 
+const normalise = (path: string) => path.split("?")[0]!.replace(/\/+$/, "");
+const samePath = (pathname: string, href: string) => normalise(pathname) === normalise(href);
+
 export interface ShellNavItem {
   href: string;
   label: string;
@@ -71,7 +74,7 @@ export function DashboardShell({
               key={item.href}
               className="nav-link"
               href={item.href}
-              aria-current={pathname.startsWith(item.href) ? "page" : undefined}
+              aria-current={samePath(pathname, item.href) ? "page" : undefined}
             >
               {item.icon}
               {item.label}
