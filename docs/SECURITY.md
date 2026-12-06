@@ -63,6 +63,29 @@ operator without an active owner.
 Known trade-off: inviting by e-mail tells the inviter whether an account exists. This is
 limited to owners of approved (vetted) operators and is not available to pending ones.
 
+## Routes, fleet and trips (Phase 3)
+
+| Function / guard            | Caller                   | Guarantees                                                                                                   |
+| --------------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------ |
+| `set_direction_stops`       | OWNER, ADMIN             | One transaction; `DRAFT` routes only; every stop must belong to the same operator; max 150                   |
+| `request_route_publication` | OWNER, ADMIN             | Refused unless every direction has at least two stops and the operator is approved                           |
+| `unpublish_route`           | OWNER, ADMIN             | Cancels a request or returns `PUBLISHED` → `DRAFT`; refused while a trip is active on the route              |
+| `decide_route_publication`  | platform admin           | Only a requested draft (or a suspended route) can be published; readiness is re-checked; audited             |
+| `guard_routes`              | trigger on direct writes | Tenants cannot set status or publication fields, nor edit passenger-facing fields unless `DRAFT`             |
+| `guard_trips`               | trigger on direct writes | Created `SCHEDULED` only; fixed transitions; system-set timestamps; active vehicle; published route to start |
+| `guard_gps_devices`         | trigger on direct writes | `last_seen_at` is written by the ingestion pipeline only                                                     |
+
+An operator can never publish its own route: `status`, `published_at` and
+`publish_requested_at` are only changed inside the functions above. Stops of a public route
+cannot be moved or renamed by RLS, so what a platform admin checked is what passengers see.
+
+Coordinates are operator-supplied data. The database and API only reject values outside a
+loose Thailand bounding box; correctness is the reviewing admin's responsibility, which is
+why the review screen links every stop to a map.
+
+Device secrets (`gps_device_credentials`) are still unreachable from any browser role and no
+endpoint issues them yet (Phase 4).
+
 ## Secrets
 
 - Browser bundle: only `NEXT_PUBLIC_*` values (API URL, Supabase URL, anon key).

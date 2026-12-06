@@ -190,7 +190,9 @@ operatorRoutes.get("/operators/:operatorId/routes", async (c) => {
   const { data, error } = await c
     .get("userDb")
     .from("routes")
-    .select("id, code, name, origin_name, destination_name, transport_mode, status, is_demo")
+    .select(
+      "id, code, name, origin_name, destination_name, transport_mode, status, is_demo, publish_requested_at, publication_note",
+    )
     .eq("operator_id", operatorId(c))
     .order("code");
   assertDb(error);

@@ -1,6 +1,24 @@
 import {
   AdminOperatorListResponse,
   AdminRouteApplicationListResponse,
+  AdminRoutesResponse,
+  CreatedResponse,
+  DevicesResponse,
+  OperatorDirectionOptionsResponse,
+  OperatorRouteDetailResponse,
+  OperatorStopResponse,
+  OperatorStopsResponse,
+  RoutePublicationDecisionResponse,
+  TripsResponse,
+  VehiclesResponse,
+  type DeviceInput,
+  type DirectionInput,
+  type RoutePublicationDecisionRequest,
+  type StopInput,
+  type TripAction,
+  type TripInput,
+  type UpdateRouteRequest,
+  type VehicleInput,
   ApiErrorBody,
   AuditLogResponse,
   DirectionStopsResponse,
@@ -54,7 +72,7 @@ interface RequestOptions {
   signal?: AbortSignal;
   accessToken?: string;
   query?: Record<string, string | number | undefined>;
-  method?: "GET" | "POST" | "PATCH" | "DELETE";
+  method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
   body?: unknown;
 }
 
@@ -209,6 +227,144 @@ export const api = {
       method: "DELETE",
     }),
 
+  // ---------------------------------------------------------------- route editor
+  getOperatorRoute: (
+    accessToken: string,
+    operatorId: string,
+    routeId: string,
+    signal?: AbortSignal,
+  ) =>
+    request(OperatorRouteDetailResponse, `/operators/${id(operatorId)}/routes/${id(routeId)}`, {
+      accessToken,
+      signal,
+    }),
+  updateRoute: (
+    accessToken: string,
+    operatorId: string,
+    routeId: string,
+    body: UpdateRouteRequest,
+  ) =>
+    request(OkResponse, `/operators/${id(operatorId)}/routes/${id(routeId)}`, {
+      accessToken,
+      method: "PATCH",
+      body,
+    }),
+  routePublication: (
+    accessToken: string,
+    operatorId: string,
+    routeId: string,
+    action: "request-publication" | "unpublish",
+  ) =>
+    request(OkResponse, `/operators/${id(operatorId)}/routes/${id(routeId)}/${action}`, {
+      accessToken,
+      method: "POST",
+    }),
+  listDirections: (accessToken: string, operatorId: string, signal?: AbortSignal) =>
+    request(OperatorDirectionOptionsResponse, `/operators/${id(operatorId)}/directions`, {
+      accessToken,
+      signal,
+    }),
+  saveDirection: (
+    accessToken: string,
+    operatorId: string,
+    target: { routeId: string } | { directionId: string },
+    body: DirectionInput,
+  ) =>
+    "routeId" in target
+      ? request(
+          CreatedResponse,
+          `/operators/${id(operatorId)}/routes/${id(target.routeId)}/directions`,
+          {
+            accessToken,
+            method: "POST",
+            body,
+          },
+        )
+      : request(OkResponse, `/operators/${id(operatorId)}/directions/${id(target.directionId)}`, {
+          accessToken,
+          method: "PATCH",
+          body,
+        }),
+  deleteDirection: (accessToken: string, operatorId: string, directionId: string) =>
+    request(OkResponse, `/operators/${id(operatorId)}/directions/${id(directionId)}`, {
+      accessToken,
+      method: "DELETE",
+    }),
+  setDirectionStops: (
+    accessToken: string,
+    operatorId: string,
+    directionId: string,
+    stopIds: string[],
+  ) =>
+    request(OkResponse, `/operators/${id(operatorId)}/directions/${id(directionId)}/stops`, {
+      accessToken,
+      method: "PUT",
+      body: { stop_ids: stopIds },
+    }),
+  listStops: (accessToken: string, operatorId: string, signal?: AbortSignal) =>
+    request(OperatorStopsResponse, `/operators/${id(operatorId)}/stops`, { accessToken, signal }),
+  saveStop: (accessToken: string, operatorId: string, stopId: string | null, body: StopInput) =>
+    request(
+      OperatorStopResponse,
+      `/operators/${id(operatorId)}/stops${stopId ? `/${id(stopId)}` : ""}`,
+      {
+        accessToken,
+        method: stopId ? "PATCH" : "POST",
+        body,
+      },
+    ),
+  deleteStop: (accessToken: string, operatorId: string, stopId: string) =>
+    request(OkResponse, `/operators/${id(operatorId)}/stops/${id(stopId)}`, {
+      accessToken,
+      method: "DELETE",
+    }),
+
+  // ---------------------------------------------------------------- fleet & trips
+  listVehicles: (accessToken: string, operatorId: string, signal?: AbortSignal) =>
+    request(VehiclesResponse, `/operators/${id(operatorId)}/vehicles`, { accessToken, signal }),
+  listDevices: (accessToken: string, operatorId: string, signal?: AbortSignal) =>
+    request(DevicesResponse, `/operators/${id(operatorId)}/devices`, { accessToken, signal }),
+  saveFleetItem: (
+    accessToken: string,
+    operatorId: string,
+    kind: "vehicles" | "devices",
+    itemId: string | null,
+    body: VehicleInput | DeviceInput,
+  ) =>
+    request(
+      itemId ? OkResponse : CreatedResponse,
+      `/operators/${id(operatorId)}/${kind}${itemId ? `/${id(itemId)}` : ""}`,
+      { accessToken, method: itemId ? "PATCH" : "POST", body },
+    ),
+  deleteFleetItem: (
+    accessToken: string,
+    operatorId: string,
+    kind: "vehicles" | "devices",
+    itemId: string,
+  ) =>
+    request(OkResponse, `/operators/${id(operatorId)}/${kind}/${id(itemId)}`, {
+      accessToken,
+      method: "DELETE",
+    }),
+  listTrips: (accessToken: string, operatorId: string, signal?: AbortSignal) =>
+    request(TripsResponse, `/operators/${id(operatorId)}/trips`, { accessToken, signal }),
+  createTrip: (accessToken: string, operatorId: string, body: TripInput) =>
+    request(CreatedResponse, `/operators/${id(operatorId)}/trips`, {
+      accessToken,
+      method: "POST",
+      body,
+    }),
+  tripAction: (accessToken: string, operatorId: string, tripId: string, action: TripAction) =>
+    request(OkResponse, `/operators/${id(operatorId)}/trips/${id(tripId)}/${action}`, {
+      accessToken,
+      method: "POST",
+    }),
+  deleteTrip: (accessToken: string, operatorId: string, tripId: string) =>
+    request(OkResponse, `/operators/${id(operatorId)}/trips/${id(tripId)}`, {
+      accessToken,
+      method: "DELETE",
+    }),
+
   // ---------------------------------------------------------------- platform admin
   adminListOperators: (accessToken: string, status: string | undefined, signal?: AbortSignal) =>
     request(AdminOperatorListResponse, "/admin/operators", {
@@ -244,4 +400,12 @@ export const api = {
     ),
   adminListAuditLogs: (accessToken: string, signal?: AbortSignal) =>
     request(AuditLogResponse, "/admin/audit-logs", { accessToken, signal }),
+  adminListRoutes: (accessToken: string, view: string, signal?: AbortSignal) =>
+    request(AdminRoutesResponse, "/admin/routes", { accessToken, signal, query: { view } }),
+  adminDecideRoute: (accessToken: string, routeId: string, body: RoutePublicationDecisionRequest) =>
+    request(RoutePublicationDecisionResponse, `/admin/routes/${id(routeId)}/decision`, {
+      accessToken,
+      method: "POST",
+      body,
+    }),
 };

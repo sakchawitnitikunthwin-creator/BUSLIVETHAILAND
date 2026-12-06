@@ -43,6 +43,8 @@ export function assertDb(error: { message: string; code?: string } | null): void
   if (key) throw new HttpError(codeByKey[key] ?? "CONFLICT", key.replaceAll("_", " "), key);
   if (error.code === "42501") throw new HttpError("FORBIDDEN", "not allowed", "forbidden");
   if (error.code === "23505") throw new HttpError("CONFLICT", "already exists", "duplicate");
+  // A row that other records still point at (a stop in a route, a vehicle with trips).
+  if (error.code === "23503") throw new HttpError("CONFLICT", "still in use", "in_use");
   if (error.code === "23514" || error.code === "22P02") {
     throw new HttpError("BAD_REQUEST", "invalid value", "invalid_input");
   }

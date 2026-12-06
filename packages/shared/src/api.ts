@@ -1,5 +1,7 @@
 import { z } from "zod";
 import {
+  DeviceStatus,
+  DeviceType,
   DirectionType,
   GpsFreshness,
   MemberRole,
@@ -8,8 +10,11 @@ import {
   ProvinceCode,
   RouteApplicationStatus,
   RouteStatus,
+  THAILAND_BOUNDS,
   TransportMode,
+  TripStatus,
   Uuid,
+  VehicleStatus,
 } from "./domain";
 
 // ------------------------------------------------------------------ errors
@@ -376,11 +381,200 @@ export const OperatorRoute = z.object({
   transport_mode: TransportMode,
   status: RouteStatus,
   is_demo: z.boolean(),
+  /** Set while the route waits for the platform to publish it. */
+  publish_requested_at: z.string().nullable(),
+  /** The platform's latest note about publication (why it was returned or suspended). */
+  publication_note: z.string().nullable(),
 });
 export type OperatorRoute = z.infer<typeof OperatorRoute>;
 
 export const OperatorRoutesResponse = z.object({ routes: z.array(OperatorRoute) });
 export type OperatorRoutesResponse = z.infer<typeof OperatorRoutesResponse>;
+
+// ------------------------------------------------------------------ route editor
+export const OperatorStop = z.object({
+  id: Uuid,
+  name: z.string(),
+  name_en: z.string().nullable(),
+  latitude: z.number(),
+  longitude: z.number(),
+  province_code: z.string().nullable(),
+  is_demo: z.boolean(),
+});
+export type OperatorStop = z.infer<typeof OperatorStop>;
+
+export const OperatorStopsResponse = z.object({
+  stops: z.array(OperatorStop.extend({ used_by_directions: z.number() })),
+});
+export type OperatorStopsResponse = z.infer<typeof OperatorStopsResponse>;
+
+export const OperatorStopResponse = z.object({ stop: OperatorStop });
+export type OperatorStopResponse = z.infer<typeof OperatorStopResponse>;
+
+/** Coordinates are always supplied by the operator; the API only range-checks them. */
+export const StopInput = z.object({
+  name: text(200),
+  name_en: optionalText(200),
+  latitude: z.number().min(THAILAND_BOUNDS.minLat).max(THAILAND_BOUNDS.maxLat),
+  longitude: z.number().min(THAILAND_BOUNDS.minLng).max(THAILAND_BOUNDS.maxLng),
+  province_code: ProvinceCode.nullish().transform((value) => value ?? null),
+});
+export type StopInput = z.input<typeof StopInput>;
+
+export const OperatorDirection = z.object({
+  id: Uuid,
+  direction_type: DirectionType,
+  name: z.string(),
+  origin_name: z.string().nullable(),
+  destination_name: z.string().nullable(),
+  sort_order: z.number(),
+  stops: z.array(z.object({ sequence: z.number(), stop: OperatorStop })),
+});
+export type OperatorDirection = z.infer<typeof OperatorDirection>;
+
+export const RoutePublicationIssue = z.enum([
+  "no_directions",
+  "direction_needs_stops",
+  "operator_not_approved",
+]);
+export type RoutePublicationIssue = z.infer<typeof RoutePublicationIssue>;
+
+export const OperatorRouteDetailResponse = z.object({
+  route: OperatorRoute.extend({
+    description: z.string().nullable(),
+    province_codes: z.array(z.string()),
+    published_at: z.string().nullable(),
+  }),
+  directions: z.array(OperatorDirection),
+  /** Why the route cannot be sent for publication yet. Empty = ready. */
+  issues: z.array(RoutePublicationIssue),
+});
+export type OperatorRouteDetailResponse = z.infer<typeof OperatorRouteDetailResponse>;
+
+/** Code and transport mode were approved with the application and are not editable here. */
+export const UpdateRouteRequest = z.object({
+  name: text(200),
+  description: optionalText(2000),
+  origin_name: optionalText(200),
+  destination_name: optionalText(200),
+  province_codes: z.array(ProvinceCode).max(77),
+});
+export type UpdateRouteRequest = z.input<typeof UpdateRouteRequest>;
+
+export const DirectionInput = z.object({
+  direction_type: DirectionType,
+  name: text(200),
+  origin_name: optionalText(200),
+  destination_name: optionalText(200),
+});
+export type DirectionInput = z.input<typeof DirectionInput>;
+
+/** Every direction of an operator, for pickers (e.g. scheduling a trip). */
+export const OperatorDirectionOptionsResponse = z.object({
+  directions: z.array(
+    z.object({
+      id: Uuid,
+      name: z.string(),
+      direction_type: DirectionType,
+      route: z.object({ id: Uuid, code: z.string(), name: z.string(), status: RouteStatus }),
+    }),
+  ),
+});
+export type OperatorDirectionOptionsResponse = z.infer<typeof OperatorDirectionOptionsResponse>;
+
+export const CreatedResponse = z.object({ id: Uuid });
+export type CreatedResponse = z.infer<typeof CreatedResponse>;
+
+export const MAX_STOPS_PER_DIRECTION = 150;
+export const SetDirectionStopsRequest = z.object({
+  stop_ids: z.array(Uuid).max(MAX_STOPS_PER_DIRECTION),
+});
+export type SetDirectionStopsRequest = z.infer<typeof SetDirectionStopsRequest>;
+
+// ------------------------------------------------------------------ fleet
+export const Vehicle = z.object({
+  id: Uuid,
+  fleet_number: z.string(),
+  public_label: z.string().nullable(),
+  registration_number: z.string().nullable(),
+  vehicle_type: TransportMode,
+  capacity: z.number().nullable(),
+  status: VehicleStatus,
+  is_demo: z.boolean(),
+});
+export type Vehicle = z.infer<typeof Vehicle>;
+
+export const VehiclesResponse = z.object({ vehicles: z.array(Vehicle) });
+export type VehiclesResponse = z.infer<typeof VehiclesResponse>;
+
+export const VehicleInput = z.object({
+  fleet_number: text(40),
+  public_label: optionalText(60),
+  registration_number: optionalText(40),
+  vehicle_type: TransportMode,
+  capacity: z
+    .number()
+    .int()
+    .min(1)
+    .max(500)
+    .nullish()
+    .transform((value) => value ?? null),
+  status: VehicleStatus.default("ACTIVE"),
+});
+export type VehicleInput = z.input<typeof VehicleInput>;
+
+export const Device = z.object({
+  id: Uuid,
+  vehicle_id: Uuid.nullable(),
+  device_type: DeviceType,
+  label: z.string(),
+  status: DeviceStatus,
+  last_seen_at: z.string().nullable(),
+});
+export type Device = z.infer<typeof Device>;
+
+export const DevicesResponse = z.object({ devices: z.array(Device) });
+export type DevicesResponse = z.infer<typeof DevicesResponse>;
+
+export const DeviceInput = z.object({
+  label: text(120),
+  device_type: DeviceType,
+  vehicle_id: Uuid.nullish().transform((value) => value ?? null),
+  status: DeviceStatus.default("ACTIVE"),
+});
+export type DeviceInput = z.input<typeof DeviceInput>;
+
+// ------------------------------------------------------------------ trips
+export const Trip = z.object({
+  id: Uuid,
+  status: TripStatus,
+  public_tracking: z.boolean(),
+  scheduled_start_at: z.string().nullable(),
+  actual_start_at: z.string().nullable(),
+  actual_end_at: z.string().nullable(),
+  created_at: z.string(),
+  vehicle: z.object({ id: Uuid, fleet_number: z.string(), public_label: z.string().nullable() }),
+  direction: z.object({ id: Uuid, name: z.string() }),
+  route: z.object({ id: Uuid, code: z.string(), name: z.string(), status: RouteStatus }),
+});
+export type Trip = z.infer<typeof Trip>;
+
+export const TripsResponse = z.object({ trips: z.array(Trip) });
+export type TripsResponse = z.infer<typeof TripsResponse>;
+
+export const TripInput = z.object({
+  vehicle_id: Uuid,
+  direction_id: Uuid,
+  scheduled_start_at: z.iso
+    .datetime({ offset: true })
+    .nullish()
+    .transform((value) => value ?? null),
+  public_tracking: z.boolean().default(true),
+});
+export type TripInput = z.input<typeof TripInput>;
+
+export const TripAction = z.enum(["start", "complete", "cancel"]);
+export type TripAction = z.infer<typeof TripAction>;
 
 // ------------------------------------------------------------------ platform admin
 export const AdminOperator = OperatorProfile.extend({ private: OperatorPrivateDetails.nullable() });
@@ -435,3 +629,34 @@ export type AuditLogEntry = z.infer<typeof AuditLogEntry>;
 
 export const AuditLogResponse = z.object({ entries: z.array(AuditLogEntry) });
 export type AuditLogResponse = z.infer<typeof AuditLogResponse>;
+
+export const AdminRoute = OperatorRoute.extend({
+  province_codes: z.array(z.string()),
+  published_at: z.string().nullable(),
+  operator: z.object({ id: Uuid, display_name: z.string(), status: OperatorStatus }),
+  directions: z.array(
+    z.object({
+      id: Uuid,
+      name: z.string(),
+      direction_type: DirectionType,
+      stops: z.array(OperatorStop.pick({ name: true, latitude: true, longitude: true })),
+    }),
+  ),
+});
+export type AdminRoute = z.infer<typeof AdminRoute>;
+
+export const AdminRoutesResponse = z.object({ routes: z.array(AdminRoute) });
+export type AdminRoutesResponse = z.infer<typeof AdminRoutesResponse>;
+
+export const AdminRouteQuery = z.object({
+  view: z.enum(["REQUESTED", "PUBLISHED", "SUSPENDED", "DRAFT"]).default("REQUESTED"),
+});
+
+export const RoutePublicationDecisionRequest = z.object({
+  decision: z.enum(["PUBLISH", "RETURN", "SUSPEND"]),
+  note: optionalText(2000),
+});
+export type RoutePublicationDecisionRequest = z.input<typeof RoutePublicationDecisionRequest>;
+
+export const RoutePublicationDecisionResponse = z.object({ status: RouteStatus });
+export type RoutePublicationDecisionResponse = z.infer<typeof RoutePublicationDecisionResponse>;

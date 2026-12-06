@@ -1,9 +1,12 @@
 import type {
+  DeviceStatus,
   GpsFreshness,
   MemberStatus,
   OperatorStatus,
   RouteApplicationStatus,
   RouteStatus,
+  TripStatus,
+  VehicleStatus,
 } from "@blt/shared";
 import { t } from "@/lib/i18n";
 import { Badge, type BadgeTone } from "@/components/ui/primitives";
@@ -73,5 +76,35 @@ const routeTone: Record<RouteStatus, BadgeTone> = {
 export const RouteStatusBadge = ({ status }: { status: RouteStatus }) => (
   <Badge tone={routeTone[status]} dot>
     {t.routeStatus[status]}
+  </Badge>
+);
+
+const vehicleTone: Record<VehicleStatus, BadgeTone> = {
+  ACTIVE: "success",
+  INACTIVE: "neutral",
+  MAINTENANCE: "warning",
+  RETIRED: "neutral",
+};
+export const VehicleStatusBadge = ({ status }: { status: VehicleStatus }) => (
+  <Badge tone={vehicleTone[status]} dot>
+    {t.vehicleStatus[status]}
+  </Badge>
+);
+
+export const DeviceStatusBadge = ({ status }: { status: DeviceStatus }) => (
+  <Badge tone={status === "ACTIVE" ? "success" : "neutral"} dot>
+    {t.deviceStatus[status]}
+  </Badge>
+);
+
+const tripTone: Record<TripStatus, BadgeTone> = {
+  SCHEDULED: "primary",
+  ACTIVE: "success",
+  COMPLETED: "neutral",
+  CANCELLED: "error",
+};
+export const TripStatusBadge = ({ status }: { status: TripStatus }) => (
+  <Badge tone={tripTone[status]} dot>
+    {t.tripStatus[status]}
   </Badge>
 );

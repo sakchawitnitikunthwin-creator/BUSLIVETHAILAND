@@ -3,11 +3,15 @@ import {
   AdminOperatorQuery,
   AdminRouteApplicationListResponse,
   AdminRouteApplicationQuery,
+  AdminRouteQuery,
+  AdminRoutesResponse,
   AuditLogResponse,
   OperatorDecisionRequest,
   OperatorDecisionResponse,
   RouteApplicationDecisionRequest,
   RouteApplicationDecisionResponse,
+  RoutePublicationDecisionRequest,
+  RoutePublicationDecisionResponse,
   Uuid,
 } from "@blt/shared";
 import { Hono } from "hono";
@@ -79,6 +83,83 @@ adminRoutes.post("/admin/route-applications/:applicationId/decision", async (c) 
   });
   assertDb(error);
   return c.json(parseOutput(RouteApplicationDecisionResponse, { route_id: data ?? null }));
+});
+
+// ------------------------------------------------------------------ route publication
+adminRoutes.get("/admin/routes", async (c) => {
+  const { view } = parseInput(AdminRouteQuery, c.req.query(), "query");
+  const db = c.get("userDb");
+  let request = db
+    .from("routes")
+    .select(
+      "id, operator_id, code, name, origin_name, destination_name, transport_mode, province_codes, status, is_demo, published_at, publish_requested_at, publication_note, operator:operators!inner(id, display_name, status)",
+    )
+    .limit(200);
+  request =
+    view === "REQUESTED"
+      ? request
+          .eq("status", "DRAFT")
+          .not("publish_requested_at", "is", null)
+          .order("publish_requested_at")
+      : request.eq("status", view).order("updated_at", { ascending: false });
+  const routes = await request;
+  assertDb(routes.error);
+  const routeIds = (routes.data ?? []).map((r) => r.id as string);
+  if (routeIds.length === 0) return c.json(parseOutput(AdminRoutesResponse, { routes: [] }));
+
+  // The reviewer sees exactly what would go public: every direction with its ordered stops.
+  const directions = await db
+    .from("route_directions")
+    .select("id, route_id, name, direction_type, sort_order")
+    .in("route_id", routeIds)
+    .order("sort_order");
+  assertDb(directions.error);
+  const directionIds = (directions.data ?? []).map((d) => d.id as string);
+  const links = directionIds.length
+    ? await db
+        .from("route_stops")
+        .select("direction_id, stop_id, sequence")
+        .in("direction_id", directionIds)
+        .order("sequence")
+        .limit(10_000)
+    : { data: [], error: null };
+  assertDb(links.error);
+  const stopIds = [...new Set((links.data ?? []).map((l) => l.stop_id as string))];
+  const stops = stopIds.length
+    ? await db.from("stops").select("id, name, latitude, longitude").in("id", stopIds)
+    : { data: [], error: null };
+  assertDb(stops.error);
+  const stopById = new Map((stops.data ?? []).map((s) => [s.id as string, s]));
+
+  return c.json(
+    parseOutput(AdminRoutesResponse, {
+      routes: (routes.data ?? []).map((route) => ({
+        ...route,
+        directions: (directions.data ?? [])
+          .filter((d) => d.route_id === route.id)
+          .map((d) => ({
+            id: d.id,
+            name: d.name,
+            direction_type: d.direction_type,
+            stops: (links.data ?? [])
+              .filter((l) => l.direction_id === d.id)
+              .flatMap((l) => stopById.get(l.stop_id as string) ?? []),
+          })),
+      })),
+    }),
+  );
+});
+
+adminRoutes.post("/admin/routes/:routeId/decision", async (c) => {
+  const routeId = parseInput(Uuid, c.req.param("routeId"), "route id");
+  const input = parseInput(RoutePublicationDecisionRequest, await readJson(c.req), "decision");
+  const { data, error } = await c.get("userDb").rpc("decide_route_publication", {
+    p_route_id: routeId,
+    p_decision: input.decision,
+    p_note: input.note,
+  });
+  assertDb(error);
+  return c.json(parseOutput(RoutePublicationDecisionResponse, { status: data }));
 });
 
 adminRoutes.get("/admin/audit-logs", async (c) => {

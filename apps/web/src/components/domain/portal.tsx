@@ -6,8 +6,10 @@ import { Suspense, type ReactNode } from "react";
 import { DashboardShell, type ShellNavItem } from "@/components/layout/dashboard-shell";
 import {
   BuildingIcon,
+  BusIcon,
   ClockIcon,
   GridIcon,
+  PinIcon,
   ShieldCheckIcon,
   SignalIcon,
   UserIcon,
@@ -29,6 +31,9 @@ export const operatorNav = (operatorId?: string | null): ShellNavItem[] => [
           label: t.nav.applications,
           icon: <SignalIcon />,
         },
+        { href: `/operator/stops/?id=${operatorId}`, label: t.nav.stops, icon: <PinIcon /> },
+        { href: `/operator/fleet/?id=${operatorId}`, label: t.nav.fleet, icon: <BusIcon /> },
+        { href: `/operator/trips/?id=${operatorId}`, label: t.nav.trips, icon: <ClockIcon /> },
       ]
     : []),
   { href: "/account/", label: t.nav.account, icon: <UserIcon /> },
@@ -37,6 +42,7 @@ export const operatorNav = (operatorId?: string | null): ShellNavItem[] => [
 export const adminNav: ShellNavItem[] = [
   { href: "/admin/", label: t.nav.adminOperators, icon: <ShieldCheckIcon /> },
   { href: "/admin/route-applications/", label: t.nav.adminApplications, icon: <SignalIcon /> },
+  { href: "/admin/routes/", label: t.nav.adminRoutes, icon: <PinIcon /> },
   { href: "/admin/audit/", label: t.nav.adminAudit, icon: <ClockIcon /> },
   { href: "/account/", label: t.nav.account, icon: <UserIcon /> },
 ];

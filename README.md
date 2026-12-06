@@ -122,6 +122,36 @@ To apply Phase 2 to an existing Supabase project, run `supabase/manual/phase2-se
 once in the SQL Editor, then grant the first platform admin with
 `supabase/manual/grant-platform-admin.sql`.
 
+### Routes, stops, fleet and trips (Phase 3)
+
+| Endpoint                                                                        | Who                                | Notes                                                        |
+| ------------------------------------------------------------------------------- | ---------------------------------- | ------------------------------------------------------------ |
+| `GET / PATCH /api/v1/operators/:id/routes/:routeId`                             | members / OWNER, ADMIN             | Detail with ordered stops and readiness issues; edit `DRAFT` |
+| `POST …/routes/:routeId/request-publication`, `…/unpublish`                     | OWNER, ADMIN                       | Ask the platform to publish / take a route back to `DRAFT`   |
+| `GET /api/v1/operators/:id/directions`                                          | members                            | Every direction, for pickers                                 |
+| `POST …/routes/:routeId/directions`, `PATCH / DELETE …/directions/:directionId` | OWNER, ADMIN                       | `DRAFT` routes only, max 4 directions                        |
+| `PUT /api/v1/operators/:id/directions/:directionId/stops`                       | OWNER, ADMIN                       | Replaces the ordered stop list atomically (max 150)          |
+| `GET / POST /api/v1/operators/:id/stops`, `PATCH / DELETE …/:stopId`            | members / OWNER, ADMIN             | Coordinates must be inside the Thailand bounding box         |
+| `GET / POST /api/v1/operators/:id/vehicles`, `PATCH / DELETE …/:itemId`         | members / OWNER, ADMIN, DISPATCHER |                                                              |
+| `GET / POST /api/v1/operators/:id/devices`, `PATCH / DELETE …/:itemId`          | members / OWNER, ADMIN             | Registration and vehicle assignment only; no credentials     |
+| `GET / POST /api/v1/operators/:id/trips`                                        | members / OWNER, ADMIN, DISPATCHER | Always created `SCHEDULED`                                   |
+| `POST …/trips/:tripId/start` · `complete` · `cancel`, `DELETE …/trips/:tripId`  | OWNER, ADMIN, DISPATCHER           | Start needs a `PUBLISHED` route and a free, active vehicle   |
+| `GET /api/v1/admin/routes?view=`                                                | platform admin                     | `REQUESTED` (default) / `PUBLISHED` / `SUSPENDED` / `DRAFT`  |
+| `POST /api/v1/admin/routes/:routeId/decision`                                   | platform admin                     | `PUBLISH` / `RETURN` / `SUSPEND`                             |
+
+Publication is a two-step, human-checked flow: the operator adds stops with real
+coordinates (typed, pasted from a map app, or read from the device they are holding at the
+stop), orders them per direction and requests publication; a platform admin opens each
+coordinate on a map and publishes or returns the route with a note. The system only
+range-checks coordinates against a Thailand bounding box — it never geocodes, estimates
+or generates them. A published route is frozen for its operator until they unpublish it.
+
+Starting a trip does not make a vehicle appear on the public map yet: positions only come
+from GPS ingestion (Phase 4).
+
+To apply Phase 3 to an existing Supabase project, run `supabase/manual/phase3-setup.sql`
+once in the SQL Editor **before** deploying this version.
+
 GPS freshness: `ONLINE` ≤ 60 s, `STALE` ≤ 5 min, otherwise `OFFLINE`. No ETA is computed
 yet; the UI says "ยังประเมินเวลาถึงไม่ได้".
 
@@ -154,9 +184,9 @@ this; nothing here is "free forever":
 
 ## Not implemented yet
 
-Route/fleet management and verified stop data (Phase 3), ownership transfer and e-mail
-notifications for invitations/decisions,
-GPS ingestion and the driver PWA (Phase 4), the Leaflet live map, realtime updates and ETA
+Ownership transfer and e-mail notifications for invitations/decisions, driver assignment
+and route geometry (line) import, a map-based stop picker (Phase 5),
+GPS ingestion, device credentials and the driver PWA (Phase 4), the Leaflet live map, realtime updates and ETA
 (Phase 5), rate limiting, monitoring and retention jobs (Phase 6). The database schema and
 RLS for those entities already exist and are tested.
 

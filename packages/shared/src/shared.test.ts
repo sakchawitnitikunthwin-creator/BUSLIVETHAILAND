@@ -71,3 +71,18 @@ describe("env validation", () => {
     expect(env.NEXT_PUBLIC_API_BASE_URL).toBe("");
   });
 });
+
+describe("coordinates", () => {
+  it("parses a pasted lat,lng pair without guessing", async () => {
+    const { parseLatLng, isInThailandBounds } = await import("./domain");
+    expect(parseLatLng("13.7563, 100.5018")).toEqual({ latitude: 13.7563, longitude: 100.5018 });
+    expect(parseLatLng("(13.7563 100.5018)")).toEqual({ latitude: 13.7563, longitude: 100.5018 });
+    for (const bad of ["", "13.7", "abc, def", "13.7, 100.5, 4", "13,7563, 100,5018"]) {
+      expect(parseLatLng(bad)).toBeNull();
+    }
+    expect(isInThailandBounds(13.7563, 100.5018)).toBe(true);
+    // Swapped latitude/longitude is rejected, not silently corrected.
+    expect(isInThailandBounds(100.5018, 13.7563)).toBe(false);
+    expect(isInThailandBounds(0, 0)).toBe(false);
+  });
+});

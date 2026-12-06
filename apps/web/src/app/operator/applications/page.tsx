@@ -12,7 +12,9 @@ import { ApplicationStatusBadge, RouteStatusBadge } from "@/components/domain/ba
 import { ActionError, ConfirmModal, OperatorPage } from "@/components/domain/portal";
 import { Modal } from "@/components/ui/modal";
 import {
+  Badge,
   Button,
+  ButtonLink,
   Card,
   CardHeader,
   SelectField,
@@ -138,6 +140,9 @@ function Applications({ accessToken, operatorId }: { accessToken: string; operat
                         <th scope="col">{t.applications.code}</th>
                         <th scope="col">{t.applications.name}</th>
                         <th scope="col">{t.applications.colStatus}</th>
+                        <th scope="col">
+                          <span className="sr-only">{t.members.colActions}</span>
+                        </th>
                       </tr>
                     </thead>
                     <tbody>
@@ -148,7 +153,25 @@ function Applications({ accessToken, operatorId }: { accessToken: string; operat
                           </th>
                           <td>{route.name}</td>
                           <td>
-                            <RouteStatusBadge status={route.status} />
+                            <span className="row">
+                              <RouteStatusBadge status={route.status} />
+                              {route.status === "DRAFT" && route.publish_requested_at && (
+                                <Badge tone="primary" dot>
+                                  {t.applications.waitingPublish}
+                                </Badge>
+                              )}
+                            </span>
+                          </td>
+                          <td>
+                            <div className="table__actions">
+                              <ButtonLink
+                                variant="secondary"
+                                className="btn--sm"
+                                href={`/operator/route/?id=${operatorId}&route=${route.id}`}
+                              >
+                                {t.applications.manageRoute}
+                              </ButtonLink>
+                            </div>
                           </td>
                         </tr>
                       ))}
